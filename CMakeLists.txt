@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.11)
-project(AoC22)
+project(AoC24)
 include(FetchContent)
 
 function(get_dependencies DepName Repo IncludeDir)
