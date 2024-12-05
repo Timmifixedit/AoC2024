@@ -25,6 +25,9 @@ enum class Layout {
     RowMajor, ColMajor
 };
 
+template<typename>
+class MatrixView;
+
 namespace detail {
     template<typename Iterator>
     class StrideIterator : public iterators::impl::SynthesizedOperators<StrideIterator<Iterator>> {
@@ -662,27 +665,57 @@ namespace detail {
             return adiag_unsafe(d);
         }
 
-    [[nodiscard]] unsigned printLength() const noexcept {
-        using T = std::remove_cvref_t<decltype(at(0, 0))>;
-        unsigned max = 0;
-        this->for_each([&max](const auto &val) {
-            if constexpr (std::integral<T>) {
-                auto decimals = static_cast<unsigned>(std::log(static_cast<float>(std::abs(val)) + 1)
-                        / std::log(10)) + (val < 0);
-                max = std::max(max, decimals);
-            } else {
-                std::stringstream ss;
-                ss << val;
-                max = std::max(max, static_cast<unsigned>(ss.str().length()));
+        [[nodiscard]] unsigned printLength() const noexcept {
+            using T = std::remove_cvref_t<decltype(at(0, 0))>;
+            unsigned max = 0;
+            this->for_each([&max](const auto &val) {
+                if constexpr (std::integral<T>) {
+                    auto decimals = static_cast<unsigned>(std::log(static_cast<float>(std::abs(val)) + 1)
+                            / std::log(10)) + (val < 0);
+                    max = std::max(max, decimals);
+                } else {
+                    std::stringstream ss;
+                    ss << val;
+                    max = std::max(max, static_cast<unsigned>(ss.str().length()));
+                }
+            });
+
+            return max + 2;
+        }
+
+        auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) {
+            using Data = std::remove_reference_t<decltype(getImpl().rawData())>;
+            if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
+                throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
+                    + std::to_string(numColumns) + ") at position (" + std::to_string(row) + ", "
+                    + std::to_string(col) + ") but matrix has dimensions (" + std::to_string(this->nRows) + ", "
+                    + std::to_string(this->nCols) + ")");
             }
-        });
 
-        return max + 2;
-    }
+            return MatrixView<Data>(getImpl(), numRows, numColumns, this->index(row, col));
+        }
 
+        auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) const  {
+            using Data = std::remove_reference_t<decltype(getImpl().rawData())>;
+            if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
+                throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
+                    + std::to_string(numColumns) + ") at position (" + std::to_string(row) + ", "
+                    + std::to_string(col) + ") but matrix has dimensions (" + std::to_string(this->nRows) + ", "
+                    + std::to_string(this->nCols) + ")");
+            }
+
+            return MatrixView<Data>(getImpl(), numRows, numColumns, this->index(row, col));
+        }
     };
 }
 
+template<typename M>
+concept matrix_like = std::derived_from<std::remove_cvref_t<M>, detail::MatrixAccess<std::remove_cvref_t<M>>>;
+
+template<typename M, typename T>
+concept typed_matrix_like = matrix_like<M> and requires (M m) {
+    requires std::same_as<std::remove_cvref_t<decltype(m(0, 0))>, T>;
+};
 
 template<typename VectorRef>
 class MatrixView : public detail::MatrixAccess<MatrixView<VectorRef>> {
@@ -695,7 +728,7 @@ public:
         data(data, 0, layout == Layout::RowMajor ? numRows : numCols,
              layout == Layout::RowMajor ? numCols : numRows, numRows * numCols) {}
 
-    template<typename M>
+    template<matrix_like M>
     constexpr MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos) noexcept:
         detail::MatrixAccess<MatrixView>(numRows, numColumns, matrix.getLayout()),
             data(std::forward<M>(matrix).rawData(), pos,
@@ -898,31 +931,7 @@ public:
         return data;
     }
 
-    auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) {
-        if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
-            throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
-                + std::to_string(numColumns) + ") at position (" + std::to_string(row) + ", "
-                + std::to_string(col) + ") but matrix has dimensions (" + std::to_string(this->nRows) + ", "
-                + std::to_string(this->nCols) + ")");
-        }
-
-        return MatrixView<std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
-    }
-
-    auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) const  {
-        if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
-            throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
-                + std::to_string(numColumns) + ") at position (" + std::to_string(row) + ", "
-                + std::to_string(col) + ") but matrix has dimensions (" + std::to_string(this->nRows) + ", "
-                + std::to_string(this->nCols) + ")");
-        }
-
-        return MatrixView<const std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
-    }
 };
-
-template<typename T>
-concept matrix_like = std::derived_from<T, detail::MatrixAccess<T>>;
 
 template<matrix_like M>
 std::ostream &operator<<(std::ostream &os, const M &matrix) {
