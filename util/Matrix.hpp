@@ -139,11 +139,7 @@ namespace detail {
         friend Impl;
 
     public:
-        using value_type = std::size_t;
-        using reference = value_type;
         using difference_type = std::ptrdiff_t;
-        using iterator_category = std::random_access_iterator_tag;
-        using pointer = void;
         using iterators::impl::SynthesizedOperators<Impl>::operator++;
         using iterators::impl::SynthesizedOperators<Impl>::operator--;
 
@@ -190,6 +186,11 @@ namespace detail {
         std::size_t module;
 
     public:
+        using value_type = std::size_t;
+        using reference = value_type;
+        using iterator_category = std::random_access_iterator_tag;
+        using pointer = void;
+
         constexpr ModuloIterator() noexcept: PosIterator(0), module(1) {
         }
 
@@ -206,6 +207,11 @@ namespace detail {
         std::size_t denom;
 
     public:
+        using value_type = std::size_t;
+        using reference = value_type;
+        using iterator_category = std::random_access_iterator_tag;
+        using pointer = void;
+
         constexpr FractionalIterator() noexcept: PosIterator(0), denom(1) {
         }
 
@@ -225,8 +231,15 @@ namespace detail {
         std::size_t module;
 
     public:
-        constexpr HopIterator() noexcept: PosIterator<HopIterator>(0), hop(1), module(1) {
-        }
+        using value_type = typename Iterator::value_type;
+        using reference = typename Iterator::reference;
+        using pointer = typename Iterator::pointer;
+        using difference_type = typename Iterator::difference_type;
+        using iterator_category = typename Iterator::iterator_category;
+        using iterator_concept = typename Iterator::iterator_concept;
+        using iterator_type = typename Iterator::iterator_type;
+
+        constexpr HopIterator() noexcept: PosIterator<HopIterator>(0), hop(1), module(1) {}
 
         explicit constexpr
         HopIterator(Iterator it, std::size_t hop, std::size_t module, std::size_t pos = 0) noexcept
