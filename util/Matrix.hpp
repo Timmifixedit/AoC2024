@@ -214,7 +214,7 @@ namespace detail {
  */
 template<typename T>
 class Matrix {
-    [[nodiscard]] constexpr std::size_t index(std::size_t i, std::size_t j) const noexcept {
+    [[nodiscard]] constexpr std::ptrdiff_t index(std::ptrdiff_t i, std::ptrdiff_t j) const noexcept {
         return i * (layout == Layout::RowMajor ? nCols : 1) + j * (layout == Layout::RowMajor ? 1 : nRows);
     }
 
@@ -246,6 +246,32 @@ class Matrix {
         std::ptrdiff_t stride = layout == Layout::RowMajor ? nCols : 1;
         detail::StrideIterator begin(data.begin() + index(0, c), stride);
         detail::StrideIterator end(data.begin() + index(nRows, c), stride);
+        return std::make_pair(begin, end);
+    }
+
+    constexpr std::ptrdiff_t numDiagElements(std::ptrdiff_t d) const noexcept {
+        if (d == 0) {
+            return std::min(nRows, nCols);
+        }
+
+        return d > 0 ? nCols - d : nRows + d;
+    }
+
+    constexpr auto diagIterators(std::ptrdiff_t d) noexcept {
+        std::ptrdiff_t stride = (layout == Layout::RowMajor ? nCols : 1) + 1;
+        auto offset = d < 0 ? index(-d, 0) : index(0, d);
+        auto endOffset = offset + stride * numDiagElements(d);
+        detail::StrideIterator begin(data.begin() + offset, stride);
+        detail::StrideIterator end(data.begin() + endOffset, stride);
+        return std::make_pair(begin, end);
+    }
+
+    constexpr auto adiagIterators(std::ptrdiff_t d) noexcept {
+        std::ptrdiff_t stride = -(layout == Layout::RowMajor ? nCols : 1) + 1;
+        auto offset = d < 0 ? index(nRows - 1 + d, 0) : index(nRows - 1, d);
+        auto endOffset = offset + stride * numDiagElements(d);
+        detail::StrideIterator begin(data.begin() + offset, stride);
+        detail::StrideIterator end(data.begin() + endOffset, stride);
         return std::make_pair(begin, end);
     }
 
@@ -595,6 +621,30 @@ public:
         return std::ranges::subrange(It(begin), It(end));
     }
 
+    constexpr auto diag_unsafe(std::ptrdiff_t d) noexcept {
+        using It = detail::StrideIterator<typename std::vector<T>::iterator>;
+        auto [begin, end] = diagIterators(d);
+        return std::ranges::subrange(It(begin), It(end));
+    }
+
+    constexpr auto diag_unsafe(std::ptrdiff_t d) const noexcept {
+        using It = detail::StrideIterator<typename std::vector<T>::const_iterator>;
+        auto [begin, end] = const_cast<Matrix *>(this)->diagIterators(d);
+        return std::ranges::subrange(It(begin), It(end));
+    }
+
+    constexpr auto adiag_unsafe(std::ptrdiff_t d) noexcept {
+        using It = detail::StrideIterator<typename std::vector<T>::iterator>;
+        auto [begin, end] = adiagIterators(d);
+        return std::ranges::subrange(It(begin), It(end));
+    }
+
+    constexpr auto adiag_unsafe(std::ptrdiff_t d) const noexcept {
+        using It = detail::StrideIterator<typename std::vector<T>::const_iterator>;
+        auto [begin, end] = const_cast<Matrix *>(this)->adiagIterators(d);
+        return std::ranges::subrange(It(begin), It(end));
+    }
+
     /**
      * Row view of the matrix
      * @param r row index
@@ -651,6 +701,64 @@ public:
         }
 
         return column_unsafe(c);
+    }
+
+    /**
+     * Diagonal view of the matrix
+     * @param d diagonal index. = is main diagonal, positive values are above the diagonal, negative below
+     * @return diagonal view of the specified column
+     * @throws std::out_of_range if column index is out of bounds
+     */
+    constexpr auto diag(std::ptrdiff_t d) {
+        if (d >= static_cast<std::ptrdiff_t>(nCols) or -d >= static_cast<std::ptrdiff_t>(nRows)) {
+            throw std::out_of_range(std::string(
+                "access diag " + std::to_string(d) +
+                " but matrix has dimensions (" + std::to_string(nRows) + ", " + std::to_string(nCols) + ")"));
+        }
+
+        return diag_unsafe(d);
+    }
+
+    /**
+     * @copydoc diag()
+     */
+    constexpr auto diag(std::ptrdiff_t d) const {
+        if (d >= static_cast<std::ptrdiff_t>(nCols) or -d >= static_cast<std::ptrdiff_t>(nRows)) {
+            throw std::out_of_range(std::string(
+                "access diag " + std::to_string(d) +
+                " but matrix has dimensions (" + std::to_string(nRows) + ", " + std::to_string(nCols) + ")"));
+        }
+
+        return diag_unsafe(d);
+    }
+
+    /**
+     * Anti-diagonal view of the matrix
+     * @param d diagonal index. = is main diagonal, positive values are below the anti-diagonal, negative above
+     * @return diagonal view of the specified column
+     * @throws std::out_of_range if column index is out of bounds
+     */
+    constexpr auto adiag(std::ptrdiff_t d) {
+        if (d >= static_cast<std::ptrdiff_t>(nCols) or -d >= static_cast<std::ptrdiff_t>(nRows)) {
+            throw std::out_of_range(std::string(
+                "access diag " + std::to_string(d) +
+                " but matrix has dimensions (" + std::to_string(nRows) + ", " + std::to_string(nCols) + ")"));
+        }
+
+        return adiag_unsafe(d);
+    }
+
+    /**
+     * @copydoc adiag()
+     */
+    constexpr auto adiag(std::ptrdiff_t d) const {
+        if (d >= static_cast<std::ptrdiff_t>(nCols) or -d >= static_cast<std::ptrdiff_t>(nRows)) {
+            throw std::out_of_range(std::string(
+                "access diag " + std::to_string(d) +
+                " but matrix has dimensions (" + std::to_string(nRows) + ", " + std::to_string(nCols) + ")"));
+        }
+
+        return adiag_unsafe(d);
     }
 };
 
