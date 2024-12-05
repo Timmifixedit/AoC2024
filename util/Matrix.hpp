@@ -264,10 +264,10 @@ namespace detail {
         std::size_t numel;
 
     public:
-        ViewStorage(BaseStorage &base, std::size_t offset, std::size_t stride,
-                    std::size_t module, std::size_t numel) noexcept: base(base), offset(offset), stride(stride),
-                                                                     module(module), numel(numel) {
-        }
+        constexpr ViewStorage(BaseStorage &base, std::size_t offset, std::size_t stride,
+                              std::size_t module, std::size_t numel) noexcept: base(base), offset(offset),
+                                                                               stride(stride),
+                                                                               module(module), numel(numel) {}
 
         constexpr auto begin() const noexcept {
             return HopIterator(std::ranges::begin(base) + offset, stride, module);
@@ -688,11 +688,12 @@ namespace detail {
 
     public:
         template<typename M>
-        MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos): MatrixAccess<
+        constexpr MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos): MatrixAccess<
                 MatrixView>(numRows, numColumns, matrix.getLayout()),
             data(std::forward<M>(matrix).rawData(), pos,
                  this->getLayout() == Layout::RowMajor ? matrix.numRows() : matrix.numColumns(),
-                 this->getLayout() == Layout::RowMajor ? this->nCols : this->nRows, numRows * numColumns) {}
+                 this->getLayout() == Layout::RowMajor ? this->nCols : this->nRows, numRows * numColumns) {
+        }
 
         /**
          * reference to underlying data structure
