@@ -681,37 +681,43 @@ namespace detail {
     }
 
     };
+}
 
-    template<typename VectorRef>
-    class MatrixView : public MatrixAccess<MatrixView<VectorRef>> {
-        ViewStorage<VectorRef> data;
 
-    public:
-        template<typename M>
-        constexpr MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos): MatrixAccess<
-                MatrixView>(numRows, numColumns, matrix.getLayout()),
+template<typename VectorRef>
+class MatrixView : public detail::MatrixAccess<MatrixView<VectorRef>> {
+    detail::ViewStorage<VectorRef> data;
+
+public:
+    constexpr MatrixView(VectorRef &data, std::size_t numRows, std::size_t numCols,
+                         Layout layout = Layout::RowMajor) noexcept:
+        detail::MatrixAccess<MatrixView>(numRows, numCols, layout),
+        data(data, 0, layout == Layout::RowMajor ? numRows : numCols,
+             layout == Layout::RowMajor ? numCols : numRows, numRows * numCols) {}
+
+    template<typename M>
+    constexpr MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos) noexcept:
+        detail::MatrixAccess<MatrixView>(numRows, numColumns, matrix.getLayout()),
             data(std::forward<M>(matrix).rawData(), pos,
                  this->getLayout() == Layout::RowMajor ? matrix.numRows() : matrix.numColumns(),
                  this->getLayout() == Layout::RowMajor ? this->nCols : this->nRows, numRows * numColumns) {
-        }
+    }
 
-        /**
-         * reference to underlying data structure
-         * @return
-         */
-        constexpr const auto &rawData() const noexcept {
-            return data;
-        }
+    /**
+     * reference to underlying data structure
+     * @return
+     */
+    constexpr const auto &rawData() const noexcept {
+        return data;
+    }
 
-        /**
-         * @copydoc rawData
-         */
-        constexpr auto &rawData() noexcept {
-            return data;
-        }
-    };
-}
-
+    /**
+     * @copydoc rawData
+     */
+    constexpr auto &rawData() noexcept {
+        return data;
+    }
+};
 
 /**
  * @brief Very simple implementation of a matrix using a single vector
@@ -900,7 +906,7 @@ public:
                 + std::to_string(this->nCols) + ")");
         }
 
-        return detail::MatrixView<std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
+        return MatrixView<std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
     }
 
     auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) const  {
@@ -911,7 +917,7 @@ public:
                 + std::to_string(this->nCols) + ")");
         }
 
-        return detail::MatrixView<const std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
+        return MatrixView<const std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
     }
 };
 
