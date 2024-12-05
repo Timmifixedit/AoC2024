@@ -683,7 +683,7 @@ namespace detail {
             return max + 2;
         }
 
-        auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) {
+        constexpr auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) {
             using Data = std::remove_reference_t<decltype(getImpl().rawData())>;
             if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
                 throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
@@ -695,7 +695,7 @@ namespace detail {
             return MatrixView<Data>(getImpl(), numRows, numColumns, this->index(row, col));
         }
 
-        auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) const  {
+        constexpr auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) const  {
             using Data = std::remove_reference_t<decltype(getImpl().rawData())>;
             if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
                 throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
