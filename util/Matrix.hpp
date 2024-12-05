@@ -901,7 +901,10 @@ public:
     }
 };
 
-template<typename M> requires(std::derived_from<M, detail::MatrixAccess<M>>)
+template<typename T>
+concept matrix_like = std::derived_from<T, detail::MatrixAccess<T>>;
+
+template<matrix_like M>
 std::ostream &operator<<(std::ostream &os, const M &matrix) {
     auto printLen = matrix.printLength();
     os << std::setprecision(2);
