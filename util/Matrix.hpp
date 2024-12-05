@@ -114,15 +114,23 @@ namespace detail {
     };
 
     template<typename Impl>
-    class PosIterator : public iterators::impl::SynthesizedOperators<PosIterator<Impl>> {
+    class PosIterator : public iterators::impl::SynthesizedOperators<Impl> {
         std::size_t pos;
 
-        constexpr Impl &getImpl() noexcept {
+        constexpr Impl &getImpl() & noexcept {
             return static_cast<Impl &>(*this);
         }
 
-        constexpr const Impl &getImpl() const noexcept {
+        constexpr const Impl &getImpl() const & noexcept {
             return static_cast<const Impl &>(*this);
+        }
+
+        constexpr Impl &getImpl() && noexcept {
+            return static_cast<Impl &&>(*this);
+        }
+
+        constexpr const Impl &getImpl() const && noexcept {
+            return static_cast<const Impl &&>(*this);
         }
 
         constexpr PosIterator() noexcept: pos(0) {
@@ -136,19 +144,10 @@ namespace detail {
         using difference_type = std::ptrdiff_t;
         using iterator_category = std::random_access_iterator_tag;
         using pointer = void;
-        using iterators::impl::SynthesizedOperators<PosIterator>::operator++;
-        using iterators::impl::SynthesizedOperators<PosIterator>::operator--;
+        using iterators::impl::SynthesizedOperators<Impl>::operator++;
+        using iterators::impl::SynthesizedOperators<Impl>::operator--;
 
-        explicit constexpr PosIterator(std::size_t pos) noexcept : pos(pos) {
-        }
-
-        constexpr decltype(auto) operator*() const noexcept {
-            return getImpl().dereference(pos);
-        }
-
-        constexpr decltype(auto) operator*() noexcept {
-            return getImpl().dereference(pos);
-        }
+        explicit constexpr PosIterator(std::size_t pos) noexcept : pos(pos) {}
 
         constexpr Impl &operator++() noexcept {
             ++pos;
@@ -198,8 +197,8 @@ namespace detail {
         ModuloIterator(std::size_t module, std::size_t pos = 0) noexcept : PosIterator(pos), module(module) {
         }
 
-        constexpr std::size_t dereference(std::size_t pos) const noexcept {
-            return pos % module;
+        constexpr std::size_t operator*() const noexcept {
+            return this->pos % module;
         }
     };
 
@@ -214,8 +213,8 @@ namespace detail {
         FractionalIterator(std::size_t denom, std::size_t pos = 0) noexcept : PosIterator(pos), denom(denom) {
         }
 
-        constexpr std::size_t dereference(std::size_t pos) const noexcept {
-            return pos / denom;
+        constexpr std::size_t operator*() const noexcept {
+            return this->pos / denom;
         }
     };
 
@@ -230,16 +229,16 @@ namespace detail {
         }
 
         explicit constexpr
-        HopIterator(Iterator &it, std::size_t hop, std::size_t module, std::size_t pos = 0) noexcept
+        HopIterator(Iterator it, std::size_t hop, std::size_t module, std::size_t pos = 0) noexcept
             : PosIterator<HopIterator>(pos), base(std::move(it)), hop(hop), module(module) {
         }
 
-        constexpr decltype(auto) dereference(std::size_t pos) const noexcept {
-            return base[pos + (pos / module) * hop];
+        constexpr decltype(auto) operator*() const noexcept {
+            return base[this->pos % module + (this->pos / module) * hop];
         }
 
-        constexpr decltype(auto) dereference(std::size_t pos) noexcept {
-            return base[pos + (pos / module) * hop];
+        constexpr decltype(auto) operator*() noexcept {
+            return base[this->pos % module + (this->pos / module) * hop];
         }
     };
 
