@@ -304,7 +304,7 @@ namespace detail {
 
     protected:
         std::size_t nRows{}, nCols{};
-        Layout layout;
+        Layout layout{};
 
         constexpr auto rowIterators(std::size_t r) noexcept {
             std::ptrdiff_t stride = layout == Layout::RowMajor ? 1 : this->nRows;
@@ -407,6 +407,10 @@ namespace detail {
          */
         [[nodiscard]] constexpr std::size_t numColumns() const noexcept {
             return nCols;
+        }
+
+        constexpr Layout getLayout() const noexcept {
+            return layout;
         }
 
         /**
@@ -644,20 +648,9 @@ namespace detail {
 
             return adiag_unsafe(d);
         }
-    };
-}
-
-
-/**
- * @brief Very simple implementation of a matrix using a single vector
- * @tparam T element type
- */
-template<typename T>
-class Matrix : public detail::MatrixAccess<Matrix<T>>{
-
-    std::vector<T> data;
 
     [[nodiscard]] unsigned printLength() const noexcept {
+        using T = std::remove_cvref_t<decltype(at(0, 0))>;
         unsigned max = 0;
         this->for_each([&max](const auto &val) {
             if constexpr (std::integral<T>) {
@@ -674,7 +667,45 @@ class Matrix : public detail::MatrixAccess<Matrix<T>>{
         return max + 2;
     }
 
+    };
 
+    template<typename VectorRef>
+    class MatrixView : public MatrixAccess<MatrixView<VectorRef>> {
+        ViewStorage<VectorRef> data;
+
+    public:
+        template<typename M>
+        MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos): MatrixAccess<
+                MatrixView>(numRows, numColumns, matrix.getLayout()),
+            data(std::forward<M>(matrix).rawData(), pos,
+                 this->getLayout() == Layout::RowMajor ? matrix.numRows() : matrix.numColumns(),
+                 this->getLayout() == Layout::RowMajor ? this->nCols : this->nRows, numRows * numColumns) {}
+
+        /**
+         * reference to underlying data structure
+         * @return
+         */
+        constexpr const auto &rawData() const noexcept {
+            return data;
+        }
+
+        /**
+         * @copydoc rawData
+         */
+        constexpr auto &rawData() noexcept {
+            return data;
+        }
+    };
+}
+
+
+/**
+ * @brief Very simple implementation of a matrix using a single vector
+ * @tparam T element type
+ */
+template<typename T>
+class Matrix : public detail::MatrixAccess<Matrix<T>> {
+    std::vector<T> data;
 public:
     using reference = typename std::vector<T>::reference;
     using const_reference = typename std::vector<T>::const_reference;
@@ -847,20 +878,44 @@ public:
         return data;
     }
 
-    template<typename U = T> requires(concepts::printable<U>)
-    friend std::ostream &operator<<(std::ostream &os, const Matrix &matrix) {
-        auto printLen = matrix.printLength();
-        os << std::setprecision(2);
-        for (std::size_t i = 0; i < matrix.numRows(); ++i) {
-            for (std::size_t j = 0; j < matrix.numColumns(); ++j) {
-                os << std::setw(printLen) << matrix(i, j);
-            }
-
-            os << std::setw(0) << std::endl;
+    auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) {
+        if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
+            throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
+                + std::to_string(numColumns) + ") at position (" + std::to_string(row) + ", "
+                + std::to_string(col) + ") but matrix has dimensions (" + std::to_string(this->nRows) + ", "
+                + std::to_string(this->nCols) + ")");
         }
 
-        return os;
+        return detail::MatrixView<std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
+    }
+
+    auto block(std::size_t row, std::size_t col, std::size_t numRows, std::size_t numColumns) const  {
+        if (row + numRows > this->numRows() or col + numColumns > this->numColumns()) {
+            throw std::runtime_error("block view of size (" + std::to_string(numRows) + ", "
+                + std::to_string(numColumns) + ") at position (" + std::to_string(row) + ", "
+                + std::to_string(col) + ") but matrix has dimensions (" + std::to_string(this->nRows) + ", "
+                + std::to_string(this->nCols) + ")");
+        }
+
+        return detail::MatrixView<const std::vector<T>>(*this, numRows, numColumns, this->index(row, col));
     }
 };
+
+template<typename M> requires(std::derived_from<M, detail::MatrixAccess<M>>)
+std::ostream &operator<<(std::ostream &os, const M &matrix) {
+    auto printLen = matrix.printLength();
+    os << std::setprecision(2);
+    for (std::size_t i = 0; i < matrix.numRows(); ++i) {
+        for (std::size_t j = 0; j < matrix.numColumns(); ++j) {
+            os << std::setw(printLen) << matrix(i, j);
+        }
+
+        os << std::setw(0) << std::endl;
+    }
+
+    return os;
+}
+
+
 
 #endif //AOC24_MATRIX_HPP
