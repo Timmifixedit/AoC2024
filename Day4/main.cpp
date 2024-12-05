@@ -21,7 +21,8 @@ bool detectX_Mas(const M& matrix) {
            (getXmas(matrix.adiag(0), "MAS") or getXmas(matrix.adiag(0) | reverse, "MAS"));
 }
 
-unsigned getXmas(const Matrix<char> &matrix, std::ptrdiff_t row, std::ptrdiff_t col) {
+template<typed_matrix_like<char> M>
+unsigned getXmas(const M &matrix, std::ptrdiff_t row, std::ptrdiff_t col) {
     using namespace std::views;
     const auto rRow = static_cast<std::ptrdiff_t>(matrix.numRows()) - row - 1;
     const auto rCol = static_cast<std::ptrdiff_t>(matrix.numColumns()) - col - 1;
@@ -60,7 +61,7 @@ int main(int argc, char **argv) {
         content += line;
     }
 
-    Matrix<char> matrix(nRows, nCols, content);
+    MatrixView matrix(content, nRows, nCols);
     unsigned numXmas = 0;
     unsigned numX_Mas = 0;
     for (auto [row, col, val] : matrix.elements()) {
