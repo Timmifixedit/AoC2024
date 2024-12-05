@@ -29,7 +29,7 @@ namespace detail {
     template<typename Iterator>
     class StrideIterator : public iterators::impl::SynthesizedOperators<StrideIterator<Iterator>> {
         Iterator it;
-        Iterator::difference_type stride;
+        typename Iterator::difference_type stride;
 
     public:
         using value_type = typename Iterator::value_type;
@@ -110,6 +110,99 @@ namespace detail {
 
         constexpr bool operator>(const StrideIterator &other) const noexcept {
             return it > other.it;
+        }
+    };
+
+    template<typename Impl>
+    class PosIterator: public iterators::impl::SynthesizedOperators<PosIterator<Impl>>{
+        std::size_t pos;
+
+        constexpr Impl &getImpl() noexcept {
+            return static_cast<Impl &>(*this);
+        }
+
+        constexpr const Impl &getImpl() const noexcept {
+            return static_cast<const Impl &>(*this);
+        }
+
+        constexpr PosIterator() noexcept: pos(0) {}
+        friend Impl;
+
+    public:
+        using value_type = std::size_t;
+        using reference = value_type;
+        using difference_type = std::ptrdiff_t;
+        using iterator_category = std::random_access_iterator_tag;
+        using pointer = void;
+        using iterators::impl::SynthesizedOperators<PosIterator>::operator++;
+        using iterators::impl::SynthesizedOperators<PosIterator>::operator--;
+
+        explicit constexpr PosIterator(std::size_t pos) noexcept : pos(pos) {}
+
+        constexpr std::size_t operator*() const noexcept {
+            return getImpl()(pos);
+        }
+
+        constexpr Impl &operator++() noexcept {
+            ++pos;
+            return getImpl();
+        }
+
+        constexpr Impl &operator--() noexcept {
+            --pos;
+            return getImpl();
+        }
+
+        constexpr Impl &operator+=(difference_type n) noexcept {
+            pos += n;
+            return getImpl();
+        }
+
+        constexpr Impl &operator-=(difference_type n) noexcept {
+            pos -= n;
+            return getImpl();
+        }
+
+        constexpr difference_type operator-(const Impl &other) const noexcept {
+            return static_cast<difference_type>(pos - other.pos);
+        }
+
+        constexpr bool operator==(const Impl &other) const noexcept {
+            return pos == other.pos;
+        }
+
+        constexpr bool operator<(const Impl &other) const noexcept {
+            return pos < other.pos;
+        }
+
+        constexpr bool operator>(const Impl &other) const noexcept {
+            return pos > other.pos;
+        }
+    };
+
+    class ModuloIterator: public PosIterator<ModuloIterator> {
+        std::size_t module;
+    public:
+        constexpr ModuloIterator() noexcept: PosIterator(0), module(1) {}
+
+        explicit constexpr
+        ModuloIterator(std::size_t module, std::size_t pos = 0) noexcept : PosIterator(pos), module(module) {}
+
+        constexpr std::size_t operator()(std::size_t pos) const noexcept {
+            return pos % module;
+        }
+    };
+
+    class FractionalIterator: public PosIterator<FractionalIterator> {
+        std::size_t denom;
+    public:
+        constexpr FractionalIterator() noexcept: PosIterator(0), denom(1) {}
+
+        explicit constexpr
+        FractionalIterator(std::size_t denom, std::size_t pos = 0) noexcept : PosIterator(pos), denom(denom) {}
+
+        constexpr std::size_t operator()(std::size_t pos) const noexcept {
+            return pos / denom;
         }
     };
 }
@@ -394,6 +487,22 @@ public:
         for (auto &&val: data) {
             std::forward<decltype(functor)>(functor)(std::forward<decltype(val)>(val));
         }
+    }
+
+    constexpr auto elements() noexcept {
+        return iterators::zip(std::ranges::subrange(detail::FractionalIterator(nCols),
+                                                    detail::FractionalIterator(nCols, data.size())),
+                              std::ranges::subrange(detail::ModuloIterator(nCols),
+                                                    detail::ModuloIterator(nCols, data.size())),
+                              data);
+    }
+
+    constexpr auto elements() const noexcept {
+        return iterators::zip(std::ranges::subrange(detail::FractionalIterator(nCols),
+                                                    detail::FractionalIterator(nCols, data.size())),
+                              std::ranges::subrange(detail::ModuloIterator(nCols),
+                                                    detail::ModuloIterator(nCols, data.size())),
+                              data);
     }
 
     /**
