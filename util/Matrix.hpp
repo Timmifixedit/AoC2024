@@ -862,6 +862,15 @@ public:
     }
 
     /**
+     * Convert a view into a matrix
+     * @tparam Storage storage type of the matrix view
+     */
+    template<typename Storage>
+    explicit constexpr Matrix(const MatrixView<Storage> &matrix)
+        : detail::MatrixAccess<Matrix>(matrix.numRows(), matrix.numColumns(), matrix.getLayout()),
+          data(matrix.rawData().begin(), matrix.rawData().end()) {}
+
+    /**
      * Resize the matrix. Does not change the stored items. Depending on the new size, old items might be lost
      * @param numRows new number of rows
      * @param numCols new number of columns
