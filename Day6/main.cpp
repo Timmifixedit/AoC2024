@@ -57,14 +57,9 @@ auto walk(Matrix<int> field, Pos posGuard) -> std::pair<Matrix<int>, bool> {
     return {std::move(field), false};
 }
 
-int main(int argc, char **argv) {
+int main() {
     using namespace std::views;
-    if (argc != 2) {
-        std::cerr << "Specify the input file" << std::endl;
-        std::exit(1);
-    }
-
-    std::ifstream input(argv[1]);
+    std::ifstream input(__IFILE__);
     if (!input.is_open()) {
         std::cerr << "Failed to open file" << std::endl;
         std::exit(1);

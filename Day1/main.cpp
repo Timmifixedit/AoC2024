@@ -6,13 +6,8 @@
 
 #include "util.hpp"
 
-int main(int argc, char **argv) {
-    if (argc != 2) {
-        std::cerr << "Specify the input file" << std::endl;
-        std::exit(1);
-    }
-
-    std::ifstream input(argv[1]);
+int main() {
+    std::ifstream input(__IFILE__);
     if (!input.is_open()) {
         std::cerr << "Failed to open file" << std::endl;
         std::exit(1);
