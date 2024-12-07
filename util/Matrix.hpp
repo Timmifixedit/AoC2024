@@ -117,7 +117,7 @@ namespace detail {
     };
 
     template<typename Impl>
-    class PosIterator : public iterators::impl::SynthesizedOperators<Impl> {
+    class PosIterator {
         std::size_t pos;
 
         constexpr Impl &getImpl() & noexcept {
@@ -143,8 +143,6 @@ namespace detail {
 
     public:
         using difference_type = std::ptrdiff_t;
-        using iterators::impl::SynthesizedOperators<Impl>::operator++;
-        using iterators::impl::SynthesizedOperators<Impl>::operator--;
 
         explicit constexpr PosIterator(std::size_t pos) noexcept : pos(pos) {}
 
@@ -172,20 +170,10 @@ namespace detail {
             return static_cast<difference_type>(pos - other.pos);
         }
 
-        constexpr bool operator==(const Impl &other) const noexcept {
-            return pos == other.pos;
-        }
-
-        constexpr bool operator<(const Impl &other) const noexcept {
-            return pos < other.pos;
-        }
-
-        constexpr bool operator>(const Impl &other) const noexcept {
-            return pos > other.pos;
-        }
+        constexpr auto operator<=>(const PosIterator &) const = default;
     };
 
-    class ModuloIterator : public PosIterator<ModuloIterator> {
+    class ModuloIterator : public PosIterator<ModuloIterator>, public iterators::impl::SynthesizedOperators<ModuloIterator> {
         std::size_t module;
 
     public:
@@ -193,6 +181,10 @@ namespace detail {
         using reference = value_type;
         using iterator_category = std::random_access_iterator_tag;
         using pointer = void;
+        using PosIterator<ModuloIterator>::operator++;
+        using PosIterator<ModuloIterator>::operator--;
+        using iterators::impl::SynthesizedOperators<ModuloIterator>::operator++;
+        using iterators::impl::SynthesizedOperators<ModuloIterator>::operator--;
 
         constexpr ModuloIterator() noexcept: PosIterator(0), module(1) {
         }
@@ -206,7 +198,7 @@ namespace detail {
         }
     };
 
-    class FractionalIterator : public PosIterator<FractionalIterator> {
+    class FractionalIterator : public PosIterator<FractionalIterator>, public iterators::impl::SynthesizedOperators<FractionalIterator>{
         std::size_t denom;
 
     public:
@@ -214,6 +206,10 @@ namespace detail {
         using reference = value_type;
         using iterator_category = std::random_access_iterator_tag;
         using pointer = void;
+        using PosIterator<FractionalIterator>::operator++;
+        using PosIterator<FractionalIterator>::operator--;
+        using iterators::impl::SynthesizedOperators<FractionalIterator>::operator++;
+        using iterators::impl::SynthesizedOperators<FractionalIterator>::operator--;
 
         constexpr FractionalIterator() noexcept: PosIterator(0), denom(1) {
         }
@@ -228,7 +224,7 @@ namespace detail {
     };
 
     template<typename Iterator>
-    class HopIterator : public PosIterator<HopIterator<Iterator>> {
+    class HopIterator : public PosIterator<HopIterator<Iterator>>, public iterators::impl::SynthesizedOperators<HopIterator<Iterator>> {
         Iterator base{};
         std::size_t hop;
         std::size_t module;
@@ -241,6 +237,10 @@ namespace detail {
         using iterator_category = typename Iterator::iterator_category;
         using iterator_concept = typename Iterator::iterator_concept;
         using iterator_type = typename Iterator::iterator_type;
+        using PosIterator<HopIterator<Iterator>>::operator++;
+        using PosIterator<HopIterator<Iterator>>::operator--;
+        using iterators::impl::SynthesizedOperators<HopIterator>::operator++;
+        using iterators::impl::SynthesizedOperators<HopIterator>::operator--;
 
         constexpr HopIterator() noexcept: PosIterator<HopIterator>(0), hop(1), module(1) {}
 
