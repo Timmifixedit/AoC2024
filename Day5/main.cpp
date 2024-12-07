@@ -10,21 +10,6 @@
 
 using Successors = std::unordered_map<int, std::unordered_set<int>>;
 
-bool updateCorrect(const std::vector<int> &update, const Successors &successors) {
-    std::vector<int> placed;
-    for (auto page : update) {
-        for (auto p : placed) {
-            if (successors.contains(page) and successors.at(page).contains(p)) {
-                return false;
-            }
-        }
-
-        placed.emplace_back(page);
-    }
-
-    return true;
-}
-
 auto fixUpdate(const std::vector<int> &update, const Successors &successors) -> std::vector<int> {
     auto copy = update;
     std::ranges::sort(copy, [&successors](auto lhs, auto rhs) {
@@ -32,7 +17,6 @@ auto fixUpdate(const std::vector<int> &update, const Successors &successors) -> 
     });
     return copy;
 }
-
 
 int main(int argc, char **argv) {
     using namespace std::views;
@@ -70,11 +54,11 @@ int main(int argc, char **argv) {
     unsigned sum = 0;
     unsigned correctedSum = 0;
     for (const auto &update : updates) {
-        bool correct = updateCorrect(update, successors);
+        auto fixed = fixUpdate(update, successors);
+        bool correct = fixed == update;
         if (correct) {
             sum += update[update.size() / 2];
         } else {
-            auto fixed = fixUpdate(update, successors);
             correctedSum += fixed[fixed.size() / 2];
         }
     }
