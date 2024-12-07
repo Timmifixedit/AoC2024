@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
         if (isAnyMarker(val)) {
             auto fieldCopy = field;
             fieldCopy(row, col) = Obstacle;
-            auto [res, isLoop] = walk(fieldCopy, posGuard);
+            auto [res, isLoop] = walk(std::move(fieldCopy), posGuard);
             numLoops += isLoop;
             if (isLoop) {
                 res(row, col) = -1;
