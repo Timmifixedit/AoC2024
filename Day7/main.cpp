@@ -6,6 +6,7 @@
 #include <variant>
 #include <cmath>
 #include <Profiler.hpp>
+#include <omp.h>
 
 #include "util.hpp"
 #include "Matrix.hpp"
@@ -137,6 +138,7 @@ int main() {
     Int sum = 0;
     Int sumSolvable = 0;
     util::StopWatch sw;
+#pragma omp parallel for reduction(+:sum, sumSolvable)
     for (const auto &row : rows) {
         bool plusTimes = isSolvable<Plus, Times>(row);
         if (plusTimes) {
