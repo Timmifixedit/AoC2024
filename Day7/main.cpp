@@ -24,10 +24,11 @@ struct Times {
     }
 };
 
-Int fastPow(Int base, Int exp) {
+template<Int Base>
+Int fastPow(Int exp) {
     Int result = 1;
     while (exp--) {
-        result *= base;
+        result *= Base;
     }
 
     return result;
@@ -46,11 +47,14 @@ Int fastLog10(Int x) {
 struct Concat {
     Int operator()(Int x, Int y) const {
         Int lenY = fastLog10(y) + 1;
-        return x * fastPow(10, lenY) + y;
+        return x * fastPow<10>(lenY) + y;
     }
 };
 
-template<concepts::callable_r<Int, Int, Int> ...Op>
+template <typename T>
+concept operator_concept = concepts::callable_r<T, Int, Int, Int>;
+
+template<operator_concept ...Op>
 struct Operator : std::variant<Op...> {
     Int operator()(Int x, Int y) const {
         return std::visit([=](const auto &op) { return op(x, y); }, *this);
@@ -69,36 +73,34 @@ Int evaluate(const std::vector<Int> &numbers, const std::vector<Op> &operators) 
     return res;
 }
 
-bool isPlusTimes(const std::vector<Int> &values) {
-    using Op = Operator<Plus, Times>;
-    const std::size_t numOperators = values.size() - 2;
-    const std::size_t numConstellations = 2 << (numOperators - 1);
-    std::vector operators(numOperators, Op(Plus{}));
-    std::size_t constellation = 0;
-    Int res = evaluate(values, operators);
-    while (constellation != numConstellations and res != values.front()) {
-        for (Int i = 0; i < numOperators; ++i) {
-            operators[i] = (constellation & 1 << i) ? Op(Times{}) : Op(Plus{});
-        }
-
-        res = evaluate(values, operators);
-        ++constellation;
+template<unsigned NumTypes>
+struct SelectOperator {
+    std::size_t operator()(std::size_t constellation, std::size_t index) const {
+        return constellation / fastPow<NumTypes>(index) % NumTypes;
     }
+};
 
-    return res == values.front();
-}
+template<>
+struct SelectOperator<2> {
+    std::size_t operator()(std::size_t constellation, std::size_t index) const {
+        return (constellation & 1 << index) > 0;
+    }
+};
 
+template<operator_concept ...Operators>
 bool isSolvable(const std::vector<Int> &values) {
-    using Op = Operator<Plus, Times, Concat>;
-    constexpr std::array Ops{Op(Plus{}), Op(Times{}), Op(Concat{})};
+    using Op = Operator<Operators...>;
+    constexpr auto NumOperatorTypes = sizeof...(Operators);
+    constexpr SelectOperator<NumOperatorTypes> Select{};
+    constexpr std::array Ops{Op(Operators{})...};
     const std::size_t numOperators = values.size() - 2;
-    const std::size_t numConstellations = fastPow(3, numOperators);
-    std::vector operators(numOperators, Op(Plus{}));
+    const std::size_t numConstellations = fastPow<NumOperatorTypes>(numOperators);
+    std::vector operators(numOperators, Ops[0]);
     std::size_t constellation = 0;
     Int res = evaluate(values, operators);
     while (constellation != numConstellations and res != values.front()) {
-        for (Int i = 0; i < numOperators; ++i) {
-            auto opIdx = (constellation / fastPow(3, i) % 3);
+        for (std::size_t i = 0; i < numOperators; ++i) {
+            auto opIdx = Select(constellation, i);
             operators[i] = Ops[opIdx];
         }
 
@@ -141,11 +143,11 @@ int main(int argc, char **argv) {
     Int sumSolvable = 0;
     util::StopWatch sw;
     for (const auto &row : rows) {
-        bool plusTimes = isPlusTimes(row);
+        bool plusTimes = isSolvable<Plus, Times>(row);
         if (plusTimes) {
             sum += row.front();
         } else {
-            sumSolvable += isSolvable(row) * row.front();
+            sumSolvable += isSolvable<Concat, Times, Plus>(row) * row.front();
         }
     }
 
