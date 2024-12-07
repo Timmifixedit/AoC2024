@@ -5,6 +5,7 @@
 #include <ranges>
 #include <variant>
 #include <cmath>
+#include <Profiler.hpp>
 
 #include "util.hpp"
 #include "Matrix.hpp"
@@ -138,6 +139,7 @@ int main(int argc, char **argv) {
 
     Int sum = 0;
     Int sumSolvable = 0;
+    util::StopWatch sw;
     for (const auto &row : rows) {
         bool plusTimes = isPlusTimes(row);
         if (plusTimes) {
@@ -149,5 +151,6 @@ int main(int argc, char **argv) {
 
     std::cout << "Sum: " << sum << std::endl;
     std::cout << "SumSolvable: " << sumSolvable + sum << std::endl;
+    std::cout << "elapsed time " << sw.elapsed<std::chrono::milliseconds>() << "ms" << std::endl;
     return 0;
 }
