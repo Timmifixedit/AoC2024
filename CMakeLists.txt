@@ -21,7 +21,8 @@ set(LINK_OMP "$<$<AND:$<BOOL:${OpenMP_FOUND}>,$<CONFIG:Release>>:OpenMP::OpenMP_
 set(CMAKE_CXX_STANDARD 20)
 set(WARNING_FLAGS "-Wall;-Wextra;-Wpedantic;-mtune=native;-march=native")
 set(DBG_FLAGS "-fsanitize=address;-fno-omit-frame-pointer;-g")
-add_compile_options("${WARNING_FLAGS};$<$<CONFIG:Debug>:${DBG_FLAG}>$<$<CONFIG:Release>:-O3>")
+add_compile_options("${WARNING_FLAGS};$<$<CONFIG:Debug>:${DBG_FLAGS}>$<$<CONFIG:Release>:-O3>")
+add_link_options("$<$<CONFIG:Debug>:-fsanitize=address>")
 
 include_directories(util)
 file(GLOB_RECURSE SOURCES ${CMAKE_SOURCE_DIR}/util/*.cpp)
