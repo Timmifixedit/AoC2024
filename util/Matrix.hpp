@@ -945,8 +945,14 @@ public:
 template<matrix_like M>
 std::ostream &operator<<(std::ostream &os, const M &matrix) {
     auto printLen = matrix.printLength();
-    os << std::setprecision(2);
+    os << std::setprecision(2) << "" << std::setw(printLen) << " ";
+    for (std::size_t col = 0; col < matrix.numColumns(); ++col) {
+        os << std::setw(printLen) << col;
+    }
+
+    std::cout << std::endl;
     for (std::size_t i = 0; i < matrix.numRows(); ++i) {
+        std::cout << std::setw(printLen) << i;
         for (std::size_t j = 0; j < matrix.numColumns(); ++j) {
             os << std::setw(printLen) << matrix(i, j);
         }
