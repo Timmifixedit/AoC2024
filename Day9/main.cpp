@@ -63,15 +63,12 @@ auto defragment(const std::vector<int> &block) -> std::vector<int> {
 
 template<concepts::typed_range<int> A, concepts::typed_range<int> B>
 void swapRanges(A &&range1, B &&range2) {
-    //assert(std::ranges::size(range1) == std::ranges::size(range2));
-    //std::ranges::swap_ranges(std::forward<A>(range1), std::forward<B>(range2));
-    for (auto [a, b] : iterators::zip(std::forward<A>(range1), std::forward<B>(range2))) {
-        std::swap(a, b);
-    }
+    assert(std::ranges::size(range1) == std::ranges::size(range2));
+    std::ranges::swap_ranges(std::forward<A>(range1), std::forward<B>(range2));
 }
 
 template<concepts::typed_range<int> R, typename Fun>
-void foreachBlock(R &data, Fun &&fun, bool unique = false) {
+void foreachBlock(R &data, Fun &&fun) {
     assert(not std::ranges::empty(data));
     auto blockStart = std::ranges::begin(data);
     int id = *blockStart;
@@ -170,28 +167,7 @@ auto defrag2(const std::vector<int> &block) -> std::vector<int> {
                 return true;
             }
 
-            //std::cout << "got range" << std::endl;
-            //printRange(range);
-            //printRange(freeSpace);
-            auto nf = numFiles(ret);
-            auto freeBegin = std::distance(&ret[0], &*freeSpace.begin());
-            auto freeEnd = std::distance(&ret[0], &*freeSpace.end());
-            auto rBegin = std::distance(&ret[0], &*range.begin());
-            auto rEnd = std::distance(&ret[0], &*range.end());
-            std::cout << "free from " << freeBegin << " to " << freeEnd << std::endl;
-            printRange(freeSpace, &ret[0]);
-            std::cout << "data from " << rBegin << " to " << rEnd << std::endl;
-            printRange(range, &ret[0]);
-            std::ranges::subrange cover(range.begin() - 10, range.end() + 10);
-            std::cout << "cover" << std::endl;
-            printRange(cover, &ret[0]);
             swapRanges(range, freeSpace | std::views::take(std::ranges::size(range)));
-            printRange(cover, &ret[0]);
-            std::cout << "-------" << std::endl;
-            if (nf != numFiles(ret)) {
-                std::exit(1);
-            }
-            //printRange(ret);
             return false;
         });
 
@@ -226,15 +202,11 @@ int main() {
 
     const auto block = toBlockRepresentation(line);
     std::cout << "num files = " << numFiles(block) << std::endl;
-    //printRange(block);
     auto defragmented = defragment(block);
     std::cout << "checksum: " << checksum(defragmented) << std::endl;
     auto defragmentedBlocks = defragmentBlocks(block);
-    auto defragB2 = defrag2(block);
-    std::cout << "num files = " << numFiles(defragmentedBlocks) << std::endl;
-    std::cout << "num files = " << numFiles(defragB2) << std::endl;
-    //printRange(defragmentedBlocks);
     std::cout << "checksum blocks: " << checksum(defragmentedBlocks) << std::endl;
+    auto defragB2 = defrag2(block);
     std::cout << "checksum blocks: " << checksum(defragB2) << std::endl;
     return 0;
 }
