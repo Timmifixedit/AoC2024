@@ -77,6 +77,9 @@ void foreachBlock(R &data, Fun &&fun) {
             }
         }
     }
+
+    std::ranges::subrange lastBlock(blockStart, std::ranges::end(data));
+    std::forward<Fun>(fun)(lastBlock);
 }
 
 
