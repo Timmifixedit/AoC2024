@@ -11,94 +11,100 @@
 #include "concepts.hpp"
 
 using Int = unsigned long;
+constexpr auto LookupSize = 40;
+using LookUp = Matrix<Int>;
 
-Int expand0(unsigned iteration);
-Int expand1(unsigned iteration);
-Int expand2(unsigned iteration);
-Int expand3(unsigned iteration);
-Int expand4(unsigned iteration);
-Int expand5(unsigned iteration);
-Int expand6(unsigned iteration);
-Int expand7(unsigned iteration);
-Int expand8(unsigned iteration);
-Int expand9(unsigned iteration);
+#define MAYBE_LOOKUP(num) if (nullptr != lookup and iteration < LookupSize) { return (*lookup)(num, iteration); }
+
+Int expand0(unsigned iteration, const LookUp *);
+Int expand1(unsigned iteration, const LookUp *);
+Int expand2(unsigned iteration, const LookUp *);
+Int expand3(unsigned iteration, const LookUp *);
+Int expand4(unsigned iteration, const LookUp *);
+Int expand5(unsigned iteration, const LookUp *);
+Int expand6(unsigned iteration, const LookUp *);
+Int expand7(unsigned iteration, const LookUp *);
+Int expand8(unsigned iteration, const LookUp *);
+Int expand9(unsigned iteration, const LookUp *);
 
 Int baseExpansion(unsigned iteration, unsigned delay = 1) noexcept {
     if (iteration < delay) { return 1; }
     return 1 << (iteration - delay);
 }
 
-Int expand0(unsigned iteration) {
+Int expand0(unsigned iteration, const LookUp* lookup = nullptr) {
     if (iteration == 0) { return 1; }
-    return expand1(iteration - 1);
+    MAYBE_LOOKUP(0)
+    return expand1(iteration - 1, lookup);
 }
 
-Int expand1(unsigned iteration) {
+Int expand1(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(1)
     if (iteration <= 3) {
         return baseExpansion(iteration);
     }
-
     auto shiftedIt = iteration - 3;
-    return 2 * expand2(shiftedIt) + expand0(shiftedIt) + expand4(shiftedIt);
+    return 2 * expand2(shiftedIt, lookup) + expand0(shiftedIt, lookup) + expand4(shiftedIt, lookup);
 }
 
-Int expand2(unsigned iteration) {
+Int expand2(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(2)
     if (iteration <= 3) {
         return baseExpansion(iteration);
     }
-
     auto shiftedIt = iteration - 3;
-    return 2 * expand4(shiftedIt) + expand0(shiftedIt) + expand8(shiftedIt);
+    return 2 * expand4(shiftedIt, lookup) + expand0(shiftedIt, lookup) + expand8(shiftedIt, lookup);
 }
 
-Int expand3(unsigned iteration) {
+Int expand3(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(3)
     if (iteration <= 3) {
         return baseExpansion(iteration);
     }
-
     auto shiftedIt = iteration - 3;
-    return expand6(shiftedIt) + expand0(shiftedIt) + expand7(shiftedIt) + expand2(shiftedIt);
+    return expand6(shiftedIt, lookup) + expand0(shiftedIt, lookup) + expand7(shiftedIt, lookup) + expand2(shiftedIt, lookup);
 }
 
-Int expand4(unsigned iteration) {
+Int expand4(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(4)
     if (iteration <= 3) {
         return baseExpansion(iteration);
     }
-
     auto shiftedIt = iteration - 3;
-    return expand8(shiftedIt) + expand0(shiftedIt) + expand9(shiftedIt) + expand6(shiftedIt);
+    return expand8(shiftedIt, lookup) + expand0(shiftedIt, lookup) + expand9(shiftedIt, lookup) + expand6(shiftedIt, lookup);
 }
 
-Int expand5(unsigned iteration) {
+Int expand5(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(5)
     if (iteration <= 5) {
         return baseExpansion(iteration, 2);
     }
-
     auto shiftedIt = iteration - 5;
-    return 2 * expand2(shiftedIt) + 2 * expand0(shiftedIt) + expand4(shiftedIt) + 3 * expand8(shiftedIt);
+    return 2 * expand2(shiftedIt, lookup) + 2 * expand0(shiftedIt, lookup) + expand4(shiftedIt, lookup) + 3 * expand8(shiftedIt, lookup);
 }
 
-Int expand6(unsigned iteration) {
+Int expand6(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(6)
     if (iteration <= 5) {
         return baseExpansion(iteration, 2);
     }
-
     auto shiftedIt = iteration - 5;
-    return expand2(shiftedIt) + 2 * expand4(shiftedIt) + 2 * expand5(shiftedIt) + expand6(shiftedIt) +
-           expand7(shiftedIt) + expand9(shiftedIt);
+    return expand2(shiftedIt, lookup) + 2 * expand4(shiftedIt, lookup) + 2 * expand5(shiftedIt, lookup) + expand6(shiftedIt, lookup) +
+           expand7(shiftedIt, lookup) + expand9(shiftedIt, lookup);
 }
 
-Int expand7(unsigned iteration) {
+Int expand7(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(7)
     if (iteration <= 5) {
         return baseExpansion(iteration, 2);
     }
-
     auto shiftedIt = iteration - 5;
-    return expand0(shiftedIt) + 2 * expand2(shiftedIt) + expand3(shiftedIt) + 2 * expand6(shiftedIt) +
-           expand7(shiftedIt) + expand8(shiftedIt);
+    return expand0(shiftedIt, lookup) + 2 * expand2(shiftedIt, lookup) + expand3(shiftedIt, lookup) + 2 * expand6(shiftedIt, lookup) +
+           expand7(shiftedIt, lookup) + expand8(shiftedIt, lookup);
 }
 
-Int expand8(unsigned iteration) {
+Int expand8(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(8)
     if (iteration <= 4) {
         return baseExpansion(iteration, 2);
     }
@@ -106,22 +112,24 @@ Int expand8(unsigned iteration) {
     if (iteration == 5) {
         return 7;
     }
-
     auto shiftedIt = iteration - 5;
-    return 2 * expand2(shiftedIt) + expand3(shiftedIt) + expand6(shiftedIt) + 2 * expand7(shiftedIt) +
-           expand8(shiftedIt + 1);
+    return 2 * expand2(shiftedIt, lookup) + expand3(shiftedIt, lookup) + expand6(shiftedIt, lookup) + 2 * expand7(shiftedIt, lookup) +
+           expand8(shiftedIt + 1, lookup);
 }
 
-Int expand9(unsigned iteration) {
+Int expand9(unsigned iteration, const LookUp* lookup = nullptr) {
+    MAYBE_LOOKUP(9)
     if (iteration <= 5) {
         return baseExpansion(iteration, 2);
     }
-
     auto shiftedIt = iteration - 5;
-    return expand1(shiftedIt) + expand3(shiftedIt) + expand4(shiftedIt) + 2 * expand6(shiftedIt) +
-           2 * expand8(shiftedIt) + expand9(shiftedIt);
+    return expand1(shiftedIt, lookup) + expand3(shiftedIt, lookup) + expand4(shiftedIt, lookup) + 2 * expand6(shiftedIt, lookup) +
+           2 * expand8(shiftedIt, lookup) + expand9(shiftedIt, lookup);
 }
 
+inline constexpr std::array ExpandFunctions{
+    expand0, expand1, expand2, expand3, expand4, expand5, expand6, expand7, expand8, expand9
+};
 
 struct Zero {
     bool applicable(Int val) const noexcept {
@@ -187,13 +195,34 @@ auto step(const std::vector<Int> &stones) {
     return ret;
 }
 
-std::size_t calcNumStones(const std::vector<Int> &stones) {
+Int expand(Int num, unsigned iteration, const LookUp &lookUp) {
+    if (iteration == 0) {
+        return 1;
+    }
 
+    auto len = util::fastLog10(num) + 1;
+    if (len % 2 == 0) {
+        Int left, right;
+        {
+            auto exponential = util::fastPow<Int, 10>(len / 2);
+            left = num / exponential;
+            right = num % exponential;
+        }
+        return expand(left, iteration - 1, lookUp) + expand(right, iteration - 1, lookUp);
+    }
+
+    if (len == 1) {
+        return ExpandFunctions[num](iteration, &lookUp);
+    }
+
+    return expand(num * 2024, iteration - 1, lookUp);
 }
+
 
 int main() {
     using namespace std::views;
-    constexpr auto NumBlinks = 10;
+    constexpr auto NumBlinksPart1 = 25;
+    constexpr auto NumBlinksPart2 = 75;
     std::ifstream input(__IFILE__);
     if (!input.is_open()) {
         std::cerr << "Failed to open file" << std::endl;
@@ -207,17 +236,25 @@ int main() {
     }
 
     auto parts = util::splitString<' '>(line) | transform([](const auto& str) { return std::stoi(str); });
-    std::vector<Int> configuration(parts.begin(), parts.end());
-    util::printRange(configuration);
-    for (int i = 0; i < NumBlinks; ++i) {
-        util::printRange(configuration);
-        std::cout << "iteration " << i << " number of stones " << configuration.size() << std::endl;
-        std::cout << "\t\t\t\t\trecursive " << expand4(i) << std::endl;
+    const std::vector<Int> initialConfiguration(parts.begin(), parts.end());
+    LookUp lookUp(10, LookupSize);
+    for (unsigned i = 0; i < 10; ++i) {
+        for (unsigned j = 0; j < LookupSize; ++j) {
+            lookUp.at(i, j) = ExpandFunctions[i](j, nullptr);
+        }
+    }
+
+    auto configuration = initialConfiguration;
+    for (int i = 0; i < NumBlinksPart1; ++i) {
         configuration = step(configuration);
     }
 
-    util::printRange(configuration);
-    std::cout << "num stones after " << NumBlinks << " blinks: " << configuration.size() << std::endl;
-    std::cout << "recursive " << expand4(NumBlinks) << std::endl;
+    std::cout << "num stones after " << NumBlinksPart1 << " blinks: " << configuration.size() << std::endl;
+    Int numStones = 0;
+    for (auto val : initialConfiguration) {
+        numStones += expand(val, NumBlinksPart2, lookUp);
+    }
+
+    std::cout << "num stones after " << NumBlinksPart2 << " iterations : " << numStones << std::endl;
     return 0;
 }
