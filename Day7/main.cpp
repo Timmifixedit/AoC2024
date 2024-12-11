@@ -25,30 +25,10 @@ struct Times {
     }
 };
 
-template<Int Base>
-Int fastPow(Int exp) {
-    Int result = 1;
-    while (exp--) {
-        result *= Base;
-    }
-
-    return result;
-}
-
-Int fastLog10(Int x) {
-    Int result = 0;
-    while (x >= 10) {
-        x /= 10;
-        ++result;
-    }
-
-    return result;
-}
-
 struct Concat {
     Int operator()(Int x, Int y) const {
-        Int lenY = fastLog10(y) + 1;
-        return x * fastPow<10>(lenY) + y;
+        Int lenY = util::fastLog10(y) + 1;
+        return x * util::fastPow<Int, 10>(lenY) + y;
     }
 };
 
@@ -77,7 +57,7 @@ Int evaluate(const std::vector<Int> &numbers, const std::vector<Op> &operators) 
 template<unsigned NumTypes>
 struct SelectOperator {
     std::size_t operator()(std::size_t constellation, std::size_t index) const {
-        return constellation / fastPow<NumTypes>(index) % NumTypes;
+        return constellation / util::fastPow<Int, NumTypes>(index) % NumTypes;
     }
 };
 
@@ -95,7 +75,7 @@ bool isSolvable(const std::vector<Int> &values) {
     constexpr SelectOperator<NumOperatorTypes> Select{};
     constexpr std::array Ops{Op(Operators{})...};
     const std::size_t numOperators = values.size() - 2;
-    const std::size_t numConstellations = fastPow<NumOperatorTypes>(numOperators);
+    const std::size_t numConstellations = util::fastPow<Int, NumOperatorTypes>(numOperators);
     std::vector operators(numOperators, Ops[0]);
     std::size_t constellation = 0;
     Int res = evaluate(values, operators);

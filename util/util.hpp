@@ -73,6 +73,26 @@ namespace util {
     }
 
 
+    template<std::integral T>
+    T fastLog10(T x) noexcept {
+        T result = 0;
+        while (x >= 10) {
+            x /= 10;
+            ++result;
+        }
+        return result;
+    }
+
+    template<std::integral T, T Base>
+    T fastPow(T exp) {
+        T result = 1;
+        while (exp--) {
+            result *= Base;
+        }
+
+        return result;
+    }
+
     template <std::equality_comparable T>
     class SearchNode {
     public:
