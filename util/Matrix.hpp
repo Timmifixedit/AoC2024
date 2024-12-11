@@ -670,7 +670,11 @@ namespace detail {
             unsigned max = 0;
             this->for_each([&max](const auto &val) {
                 if constexpr (std::integral<T>) {
-                    auto decimals = static_cast<unsigned>(std::log(static_cast<float>(std::abs(val)) + 1)
+                    T absVal = val;
+                    if constexpr (std::signed_integral<T>) {
+                        absVal = std::abs(val);
+                    }
+                    auto decimals = static_cast<unsigned>(std::log(static_cast<float>(absVal) + 1)
                             / std::log(10)) + (val < 0);
                     max = std::max(max, decimals);
                 } else {
