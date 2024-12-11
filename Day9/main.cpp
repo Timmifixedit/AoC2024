@@ -13,20 +13,6 @@
 inline constexpr int Empty = -1;
 inline constexpr int Invalid = -2;
 
-template<std::ranges::range Range, typename T>
-void printRange(const Range &range, T const *begin) {
-    for (const auto &val : range) {
-        std::cout << std::distance(begin, &val) << " ";
-    }
-
-    std::cout << std::endl;
-    for (const auto &val : range) {
-        std::cout << std::setw(5) <<val << " ";
-    }
-
-    std::cout << std::endl;
-}
-
 auto toBlockRepresentation(const std::string &line) -> std::vector<int> {
     std::vector<int> ret;
     for (auto [idx, size]: iterators::enumerate(line | std::views::transform([](char c) { return c - '0'; }), 0)) {
@@ -117,8 +103,6 @@ auto defragmentBlocks(const std::vector<int> &block) -> std::vector<int> {
     auto rView = ret | v::reverse;
     foreachBlock(rView,
         [&freeSpaceMap, &ret](const auto &range) {
-            //std::cout << "got range" << std::endl;
-            //printRange(range);
             if (std::ranges::empty(range) or *std::ranges::begin(range) == Empty) {
                 return true;
             }

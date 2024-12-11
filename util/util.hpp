@@ -13,6 +13,7 @@
 #include <sstream>
 #include <algorithm>
 #include <queue>
+#include <iomanip>
 
 
 namespace util {
@@ -36,6 +37,25 @@ namespace util {
         using iter = std::istream_iterator<impl::Word<Delim>>;
         std::vector<std::string> ret(iter{iss}, iter{});
         return ret;
+    }
+
+    template<std::ranges::range Range>
+    void printRange(const Range &range, int width = 0) {
+        for (const auto &val : range) {
+            std::cout << std::setw(width) << val << " ";
+        }
+
+        std::cout << std::endl;
+    }
+
+    template<std::ranges::random_access_range Range, typename T = std::ranges::range_value_t<Range>>
+    void printRange(const Range &range, const T* begin) {
+        for (const auto &val : range) {
+            std::cout << std::distance(begin, &val) << " ";
+        }
+
+        std::cout << std::endl;
+        printRange(range);
     }
 
     template<char TrimChar>
