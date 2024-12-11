@@ -8,6 +8,7 @@
 
 #include "util.hpp"
 #include "Matrix.hpp"
+#include "Profiler.hpp"
 #include "concepts.hpp"
 
 using Int = unsigned long;
@@ -218,6 +219,34 @@ Int expand(Int num, unsigned iteration, const LookUp &lookUp) {
     return expand(num * 2024, iteration - 1, lookUp);
 }
 
+Int expandv2(Int num, unsigned iteration, const LookUp &lookUp) {
+    if (iteration == 0) {
+        return 1;
+    }
+
+    if (num == 0) {
+        return expandv2(1, iteration - 1, lookUp);
+    }
+
+    auto len = util::fastLog10(num) + 1;
+    if (len % 2 == 0) {
+        Int left, right;
+        {
+            auto exponential = util::fastPow<Int, 10>(len / 2);
+            left = num / exponential;
+            right = num % exponential;
+        }
+        return expandv2(left, iteration - 1, lookUp) + expandv2(right, iteration - 1, lookUp);
+    }
+
+    if (len == 1 and iteration < LookupSize) {
+        return lookUp(num, iteration);//return ExpandFunctions[num](iteration, &lookUp);
+    }
+
+    return expandv2(num * 2024, iteration - 1, lookUp);
+}
+
+
 
 int main() {
     using namespace std::views;
@@ -250,11 +279,21 @@ int main() {
     }
 
     std::cout << "num stones after " << NumBlinksPart1 << " blinks: " << configuration.size() << std::endl;
+    util::StopWatch sw;
     Int numStones = 0;
     for (auto val : initialConfiguration) {
         numStones += expand(val, NumBlinksPart2, lookUp);
     }
 
     std::cout << "num stones after " << NumBlinksPart2 << " iterations : " << numStones << std::endl;
+    std::cout << "time elapsed v1 " << sw.elapsed<std::chrono::milliseconds>() << " ms" << std::endl;
+    numStones = 0;
+    sw.start();
+    for (auto val : initialConfiguration) {
+        numStones += expandv2(val, NumBlinksPart2, lookUp);
+    }
+
+    std::cout << "num stones after " << NumBlinksPart2 << " iterations : " << numStones << std::endl;
+    std::cout << "time elapsed v2 " << sw.elapsed<std::chrono::milliseconds>() << " ms" << std::endl;
     return 0;
 }
