@@ -946,6 +946,9 @@ public:
 
 };
 
+template<typename Storage>
+Matrix(const MatrixView<Storage> &matrix) -> Matrix<std::remove_cvref_t<decltype(matrix(0, 0))>>;
+
 template<matrix_like M>
 std::ostream &operator<<(std::ostream &os, const M &matrix) {
     auto printLen = matrix.printLength();
