@@ -729,7 +729,7 @@ public:
     constexpr MatrixView(VectorRef &data, std::size_t numRows, std::size_t numCols,
                          Layout layout = Layout::RowMajor) noexcept:
         detail::MatrixAccess<MatrixView>(numRows, numCols, layout),
-        data(data, 0, layout == Layout::RowMajor ? numRows : numCols,
+        data(data, 0, layout == Layout::RowMajor ? numCols : numRows,
              layout == Layout::RowMajor ? numCols : numRows, numRows * numCols) {}
 
     template<matrix_like M>
