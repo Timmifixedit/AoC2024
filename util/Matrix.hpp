@@ -951,15 +951,22 @@ Matrix(const MatrixView<Storage> &matrix) -> Matrix<std::remove_cvref_t<decltype
 
 template<matrix_like M>
 std::ostream &operator<<(std::ostream &os, const M &matrix) {
-    auto printLen = matrix.printLength();
-    os << std::setprecision(2) << "" << std::setw(printLen) << " ";
+    auto printLen =
+                        std::max(matrix.printLength(), static_cast<unsigned>(std::log10(matrix.numColumns() + 1) + 2));
+    os << std::setprecision(2) << "" << std::setw(printLen + 1) << " ";
     for (std::size_t col = 0; col < matrix.numColumns(); ++col) {
         os << std::setw(printLen) << col;
     }
 
-    std::cout << std::endl;
+    os << std::endl;
+    os << std::setw(printLen + 1) << " ";
+    for (std::size_t i = 0; i < matrix.numColumns() * printLen; ++i) {
+        os << "-";
+    }
+
+    os << std::endl;
     for (std::size_t i = 0; i < matrix.numRows(); ++i) {
-        std::cout << std::setw(printLen) << i;
+        os << std::setw(printLen) << i << "|";
         for (std::size_t j = 0; j < matrix.numColumns(); ++j) {
             os << std::setw(printLen) << matrix(i, j);
         }
@@ -968,6 +975,7 @@ std::ostream &operator<<(std::ostream &os, const M &matrix) {
     }
 
     return os;
+
 }
 
 
