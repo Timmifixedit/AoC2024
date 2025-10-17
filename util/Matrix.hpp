@@ -736,7 +736,7 @@ public:
     constexpr MatrixView(M &&matrix, std::size_t numRows, std::size_t numColumns, std::size_t pos) noexcept:
         detail::MatrixAccess<MatrixView>(numRows, numColumns, matrix.getLayout()),
             data(std::forward<M>(matrix).rawData(), pos,
-                 this->getLayout() == Layout::RowMajor ? matrix.numRows() : matrix.numColumns(),
+                 this->getLayout() == Layout::RowMajor ? matrix.numColumns() : matrix.numRows(),
                  this->getLayout() == Layout::RowMajor ? this->nCols : this->nRows, numRows * numColumns) {
     }
 
